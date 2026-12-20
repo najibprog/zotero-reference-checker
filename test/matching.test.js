@@ -47,3 +47,29 @@ test("unrelated references don't match", async () => {
   const index = await R._buildIndex();
   assert.equal(R.matchText("Golden BL (2008) The vehicle routing problem: latest advances. Springer", index, none), null);
 });
+
+test("loads multiple libraries concurrently", async () => {
+  const originalLibraries = R.__zotero.Libraries.getAll;
+  const originalGetAll = R.__zotero.Items.getAll;
+  let active = 0;
+  let maxActive = 0;
+  R.__zotero.Libraries.getAll = () => [
+    { libraryID: 1, libraryType: "user" },
+    { libraryID: 2, libraryType: "group" },
+  ];
+  R.__zotero.Items.getAll = async () => {
+    active++;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    active--;
+    return [];
+  };
+  try {
+    await R._buildIndex();
+    assert.equal(maxActive, 2);
+  }
+  finally {
+    R.__zotero.Libraries.getAll = originalLibraries;
+    R.__zotero.Items.getAll = originalGetAll;
+  }
+});
