@@ -378,9 +378,11 @@ var RefCheck = {
     let entries = [];
     let byDOI = new Map();
     let byTitle = new Map();
-    for (let library of Zotero.Libraries.getAll()) {
-      if (library.libraryType === "feed") continue;
-      let items = await Zotero.Items.getAll(library.libraryID, true, false);
+    let libraries = Zotero.Libraries.getAll().filter((library) => library.libraryType !== "feed");
+    let itemLists = await Promise.all(
+      libraries.map((library) => Zotero.Items.getAll(library.libraryID, true, false))
+    );
+    for (let items of itemLists) {
       for (let item of items) {
         if (!item.isRegularItem()) continue;
         let title = this.field(item, "title");
